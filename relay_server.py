@@ -41,7 +41,7 @@ __version__ = "1.0"
 # =============================================================================
 
 MAX_MESSAGES = 20          # Rolling window size (oldest messages evicted first)
-MAX_MESSAGE_SIZE = 65536   # 64 KB per message limit
+MAX_MESSAGE_SIZE = 8192    # 8 KB per message limit (~2k tokens)
 DB_PATH = Path.home() / ".relay_buffer.db"
 NOTIFY_POLL_INTERVAL = 2   # Notification polling interval in seconds
 IDLE_TIMEOUT = 3600        # Exit after 1 hour of inactivity
@@ -272,7 +272,7 @@ def relay_send(message: str, sender: Literal["desktop", "code"]) -> dict:
     Messages are opaque strings—send prompt fragments, summaries, code excerpts, questions, whatever.
 
     Args:
-        message: The message content (max 64 KB).
+        message: The message content (max 8 KB).
         sender: Who is sending—must be "desktop" or "code".
 
     Returns:
@@ -290,6 +290,7 @@ def relay_send(message: str, sender: Literal["desktop", "code"]) -> dict:
     # Validate message size
     message_bytes = len(message.encode("utf-8"))
     if message_bytes > MAX_MESSAGE_SIZE:
+        _debug_log(f"Message rejected: {message_bytes} bytes exceeds {MAX_MESSAGE_SIZE} limit")
         return {
             "ok": False,
             "error": f"Message size ({message_bytes} bytes) exceeds {MAX_MESSAGE_SIZE} byte limit."

@@ -178,13 +178,13 @@ Add to `.mcp.json` in your project root:
 
 Note: Only Desktop needs `--sound` since it handles notifications for both sides.
 
-### 3. Install the `/get` slash command (optional)
+### 3. Install the `/get` command and startup hook
 
 ```bash
 uvx mcp-server-relay --setup-code
 ```
 
-This copies the slash command to `~/.claude/commands/`.
+This installs the `/get` slash command and a SessionStart hook that shows pending messages when Code launches.
 
 ### Alternative: Install from GitHub
 
@@ -237,7 +237,7 @@ Replace `/path/to/mcp-relay` with your actual clone location.
 
 - Buffer: SQLite at `~/.relay_buffer.db`
 - Rolling window: 20 messages max (oldest evicted first)
-- Message limit: 64 KB per message
+- Message limit: 8 KB per message
 - Idle timeout: 1 hour (server exits automatically when inactive)
 - Transport: stdio (standard MCP)
 - Python: 3.9+
