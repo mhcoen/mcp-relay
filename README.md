@@ -78,9 +78,8 @@ Desktop: Class 2 is getting confused with class 0—they may be
 Type `get` in Desktop or `/get` in Code to check for messages from the other side. That's the primary interaction.
 
 **Command variants:**
-- `/get` — Fetch and execute messages from Desktop
+- `/get` — Fetch messages from the relay
 - `/get status` — Show message count and last activity
-- `/get clear` — Clear all messages from the buffer
 - `/get <message>` — Send a message to Desktop
 
 **Resource access:** You can also reference messages directly with `@relay:messages://latest`. This is faster than `/get` and works in plan mode.
@@ -129,7 +128,7 @@ This defines a distinct class of infrastructure: a human-mediated, explicitly sy
 
 **The relay is global.** The buffer at `~/.relay_buffer.db` is shared across all projects. Desktop has no concept of which project you're working on, so per-project isolation isn't practical. This is intentional: one user, one machine, one relay.
 
-If you switch projects in Code, the relay comes with you. Old messages from the previous project may still be there; use `/get clear` if you want a fresh start.
+If you switch projects in Code, the relay comes with you. Old messages from the previous project may still be there. If you want a fresh start, say "clear the relay" in Desktop or Code and Claude calls the `relay_clear` tool. Set `RELAY_ALLOW_CLEAR=0` on a server process to switch the tool off there. You can also clear from a terminal: `python relay_server.py --clear` asks before deleting, `--clear --older-than 7` removes only messages older than seven days, and `--list` shows what is in the buffer.
 
 **Large files are slow.** For messages a page or two in length, the relay is fast. For large files, it's faster to drag them directly into the interface you want. You can still send accompanying context via relay.
 
@@ -229,18 +228,19 @@ Replace `/path/to/mcp-relay` with your actual clone location.
 
 | Tool | Description |
 |------|-------------|
-| `relay_send(message, sender)` | Send a message (sender: "desktop" or "code") |
-| `relay_fetch(limit, reader, unread_only)` | Fetch recent messages, optionally mark as read |
-| `relay_clear()` | Delete all messages from the buffer |
+| `relay_send(message, sender)` | Send a message. The server's `--client` identity is authoritative; `sender` is ignored. |
+| `relay_fetch(limit, reader, unread_only, include_quarantined, mark_read)` | Fetch recent messages from the other side. The server's `--client` identity is authoritative; `reader` is ignored. Quarantined messages are excluded by default. |
+| `relay_fetch_quarantine(limit, unread_only, mark_read)` | Fetch quarantined messages for manual inspection. |
+| `relay_clear(confirm, older_than_days)` | Delete all messages from the buffer, or only those older than `older_than_days`. Requires `confirm="YES"`. Switched off when `RELAY_ALLOW_CLEAR=0`. |
 
 ## Technical Details
 
 - Buffer: SQLite at `~/.relay_buffer.db`
 - Rolling window: 20 messages max (oldest evicted first)
 - Message limit: 8 KB per message
-- Idle timeout: 1 hour (server exits automatically when inactive)
+- Lifetime: the server runs until its client disconnects (no idle timeout)
 - Transport: stdio (standard MCP)
-- Python: 3.9+
+- Python: 3.10+ (required by the `mcp` package)
 
 ## Author
 
